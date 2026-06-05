@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>待办记录</title>
+<style>
+:root {
+  --bg: #f5f6fa;
+  --card: #fff;
+  --text: #1e2130;
+  --secondary: #6b7280;
+  --border: #e5e7eb;
+  --primary: #4f6ef7;
+  --primary-light: #e8ecff;
+  --danger-light: #fee2e2;
+  --danger: #ef4444;
+  --success: #10b981;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 40px 16px;
+}
+
+.container { width: 100%; max-width: 560px; }
+
+.header { text-align: center; margin-bottom: 24px; }
+.header h1 { font-size: 22px; font-weight: 700; }
+.header p { color: var(--secondary); font-size: 13px; margin-top: 2px; }
+
+/* Stats */
+.stats {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.stat {
+  flex: 1;
+  text-align: center;
+  padding: 10px;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: 0.15s;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.stat:hover { border-color: var(--border); }
+.stat.sel { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+.stat b { display: block; font-size: 20px; margin-bottom: 2px; }
+
+/* Add */
+.add-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.add-bar input {
+  flex: 1;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  background: var(--card);
+}
+.add-bar input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+.add-bar button {
+  padding: 10px 20px;
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.add-bar button:hover { background: #3d5de5; }
+
+/* List */
+.list { display: flex; flex-direction: column; gap: 8px; }
+
+.item {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  transition: 0.15s;
+}
+.item:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+.item.done { opacity: 0.45; }
+
+.check {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  flex-shrink: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+  transition: 0.15s;
+}
+.check:hover { border-color: var(--success); }
+.check.on { background: var(--success); border-color: var(--success); }
+.check.on::after { content: '\2713'; color: white; font-size: 11px; font-weight: 700; }
+
+.body { flex: 1; min-width: 0; }
+.body .title { font-size: 14px; line-height: 1.5; }
+.item.done .title { text-decoration: line-through; color: var(--secondary); }
+.body .time {
+  font-size: 12px;
+  color: var(--secondary);
+  margin-top: 4px;
+  display: flex;
+  gap: 16px;
+}
+
+.del-btn {
+  background: none;
+  border: none;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 4px;
+  color: #ccc;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: -2px;
+  transition: 0.15s;
+}
+.del-btn:hover { background: var(--danger-light); color: var(--danger); }
+
+/* Filter */
+.filter {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.filter button {
+  padding: 5px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: white;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--secondary);
+  transition: 0.15s;
+}
+.filter button.on { background: var(--text); color: white; border-color: var(--text); }
+
+.empty {
+  text-align: center;
+  padding: 50px 20px;
+  color: var(--secondary);
+  font-size: 14px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>&#x1f4cb; 待办记录</h1>
+    <p>输入待办，回车添加；点击圆圈标记完成</p>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="add-bar">
+    <input type="text" id="inp" placeholder="输入新的待办事项..." autocomplete="off">
+    <button onclick="add()">添加</button>
+  </div>
+
+  <div class="filter" id="filt">
+    <button class="on" onclick="setFilter('all')">全部</button>
+    <button onclick="setFilter('active')">待完成</button>
+    <button onclick="setFilter('done')">已完成</button>
+  </div>
+
+  <div class="list" id="list"></div>
+</div>
+
+<script>
+const K = 'workbuddy_todos';
+let filter = 'all';
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(K)) || []; }
+  catch { return []; }
+}
+
+function save(t) { localStorage.setItem(K, JSON.stringify(t)); }
+
+function add() {
+  const v = document.getElementById('inp').value.trim();
+  if (!v) return;
+  const t = load();
+  t.push({ id: Date.now().toString(), title: v, done: false, c: new Date().toISOString(), d: null });
+  save(t);
+  document.getElementById('inp').value = '';
+  render();
+  document.getElementById('inp').focus();
+}
+
+function toggle(id) {
+  const t = load();
+  const it = t.find(x => x.id === id);
+  if (!it) return;
+  it.done = !it.done;
+  it.d = it.done ? new Date().toISOString() : null;
+  save(t);
+  render();
+}
+
+function del(id) {
+  save(load().filter(x => x.id !== id));
+  render();
+}
+
+function setFilter(f) {
+  filter = f;
+  document.querySelectorAll('#filt button').forEach(b => b.className = '');
+  document.querySelector(`#filt button[onclick="setFilter('${f}')"]`).className = 'on';
+  render();
+}
+
+function fmt(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s || '';
+  return d.innerHTML;
+}
+
+function render() {
+  const t = load();
+  const active = t.filter(x => !x.done).length;
+  const done = t.filter(x => x.done).length;
+
+  document.getElementById('stats').innerHTML = `
+    <div class="stat ${filter==='active'?'sel':''}" onclick="setFilter('active')">
+      <b>${active}</b>待完成
+    </div>
+    <div class="stat ${filter==='done'?'sel':''}" onclick="setFilter('done')">
+      <b>${done}</b>已完成
+    </div>
+    <div class="stat ${filter==='all'?'sel':''}" onclick="setFilter('all')">
+      <b>${t.length}</b>全部
+    </div>
+  `;
+
+  let items = [...t];
+  if (filter === 'active') items = items.filter(x => !x.done);
+  else if (filter === 'done') items = items.filter(x => x.done);
+
+  items.sort((a, b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    return new Date(b.c) - new Date(a.c);
+  });
+
+  const list = document.getElementById('list');
+  if (!items.length) {
+    list.innerHTML = `<div class="empty">暂无待办，开始添加吧</div>`;
+    return;
+  }
+
+  list.innerHTML = items.map(x => `
+    <div class="item ${x.done ? 'done' : ''}">
+      <div class="check ${x.done ? 'on' : ''}" onclick="toggle('${x.id}')"></div>
+      <div class="body">
+        <div class="title">${esc(x.title)}</div>
+        <div class="time">
+          <span>&#x1f4c5; 创建于 ${fmt(x.c)}</span>
+          ${x.d ? `<span>&#x2705; 完成于 ${fmt(x.d)}</span>` : ''}
+        </div>
+      </div>
+      <button class="del-btn" onclick="del('${x.id}')" title="删除">&#x2715;</button>
+    </div>
+  `).join('');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.activeElement === document.getElementById('inp')) add();
+});
+
+render();
+</script>
+</body>
+</html>
