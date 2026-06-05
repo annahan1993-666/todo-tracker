@@ -12,12 +12,10 @@
   --secondary: #6b7280;
   --border: #e5e7eb;
   --primary: #4f6ef7;
-  --primary-light: #e8ecff;
-  --danger-light: #fee2e2;
-  --danger: #ef4444;
   --success: #10b981;
   --radius: 10px;
   --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  --gh-raw: 'https://raw.githubusercontent.com/annahan1993-666/todo-tracker/main/todos.json';
 }
 
 * { margin:0; padding:0; box-sizing:border-box; }
@@ -37,6 +35,41 @@ body {
 .header { text-align: center; margin-bottom: 24px; }
 .header h1 { font-size: 22px; font-weight: 700; }
 .header p { color: var(--secondary); font-size: 13px; margin-top: 2px; }
+
+/* bar */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  gap: 10px;
+}
+.bar .hint {
+  font-size: 12px;
+  color: var(--secondary);
+  background: var(--card);
+  padding: 6px 12px;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.bar .hint b { color: var(--primary); }
+.bar .actions { display: flex; gap: 8px; }
+.bar button {
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--secondary);
+  box-shadow: var(--shadow);
+  transition: 0.15s;
+  white-space: nowrap;
+}
+.bar button:hover { border-color: var(--primary); color: var(--primary); }
+.bar button.refresh { background: var(--primary); color: white; border-color: var(--primary); }
+.bar button.refresh:hover { background: #3d5de5; }
 
 /* Stats */
 .stats {
@@ -58,41 +91,29 @@ body {
   color: var(--secondary);
 }
 .stat:hover { border-color: var(--border); }
-.stat.sel { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+.stat.sel { border-color: var(--primary); color: var(--primary); }
 .stat b { display: block; font-size: 20px; margin-bottom: 2px; }
 
-/* Add */
-.add-bar {
+/* Filt */
+.filt {
   display: flex;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: 6px;
+  margin-bottom: 12px;
 }
-.add-bar input {
-  flex: 1;
-  padding: 10px 14px;
+.filt button {
+  padding: 5px 14px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  font-size: 14px;
-  font-family: inherit;
-  outline: none;
-  background: var(--card);
-}
-.add-bar input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
-.add-bar button {
-  padding: 10px 20px;
-  background: var(--primary);
-  color: white;
-  border: none;
-  border-radius: var(--radius);
-  font-size: 14px;
-  font-weight: 600;
+  border-radius: 16px;
+  background: white;
+  font-size: 12px;
   cursor: pointer;
   font-family: inherit;
-  white-space: nowrap;
+  color: var(--secondary);
+  transition: 0.15s;
 }
-.add-bar button:hover { background: #3d5de5; }
+.filt button.on { background: var(--text); color: white; border-color: var(--text); }
 
-/* List */
+/* list */
 .list { display: flex; flex-direction: column; gap: 8px; }
 
 .item {
@@ -113,14 +134,12 @@ body {
   border-radius: 50%;
   border: 2px solid var(--border);
   flex-shrink: 0;
-  cursor: pointer;
+  cursor: default;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-top: 1px;
-  transition: 0.15s;
 }
-.check:hover { border-color: var(--success); }
 .check.on { background: var(--success); border-color: var(--success); }
 .check.on::after { content: '\2713'; color: white; font-size: 11px; font-weight: 700; }
 
@@ -133,41 +152,8 @@ body {
   margin-top: 4px;
   display: flex;
   gap: 16px;
+  flex-wrap: wrap;
 }
-
-.del-btn {
-  background: none;
-  border: none;
-  font-size: 14px;
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 4px;
-  color: #ccc;
-  line-height: 1;
-  flex-shrink: 0;
-  margin-top: -2px;
-  transition: 0.15s;
-}
-.del-btn:hover { background: var(--danger-light); color: var(--danger); }
-
-/* Filter */
-.filter {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-.filter button {
-  padding: 5px 14px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: white;
-  font-size: 12px;
-  cursor: pointer;
-  font-family: inherit;
-  color: var(--secondary);
-  transition: 0.15s;
-}
-.filter button.on { background: var(--text); color: white; border-color: var(--text); }
 
 .empty {
   text-align: center;
@@ -175,6 +161,9 @@ body {
   color: var(--secondary);
   font-size: 14px;
 }
+
+.sync { font-size: 11px; color: var(--secondary); text-align: center; margin-top: 24px; }
+.sync span { color: var(--success); }
 </style>
 </head>
 <body>
@@ -182,59 +171,74 @@ body {
 <div class="container">
   <div class="header">
     <h1>&#x1f4cb; 待办记录</h1>
-    <p>输入待办，回车添加；点击圆圈标记完成</p>
+    <p>通过微信小程序 (WorkBuddy) 或对话框发送待办</p>
+  </div>
+
+  <div class="bar">
+    <div class="hint">&#x1f4e5; 发 <b>「记个待办：xxx」</b> 给我</div>
+    <div class="actions">
+      <button class="refresh" onclick="fetchFromGH()">&#x1f504; 刷新</button>
+    </div>
   </div>
 
   <div class="stats" id="stats"></div>
 
-  <div class="add-bar">
-    <input type="text" id="inp" placeholder="输入新的待办事项..." autocomplete="off">
-    <button onclick="add()">添加</button>
-  </div>
-
-  <div class="filter" id="filt">
+  <div class="filt" id="filt">
     <button class="on" onclick="setFilter('all')">全部</button>
     <button onclick="setFilter('active')">待完成</button>
     <button onclick="setFilter('done')">已完成</button>
   </div>
 
   <div class="list" id="list"></div>
+
+  <div class="sync" id="sync"></div>
 </div>
 
 <script>
-const K = 'workbuddy_todos';
+const GH_URL = 'https://raw.githubusercontent.com/annahan1993-666/todo-tracker/main/todos.json';
+const CACHE_KEY = 'workbuddy_todos_cache';
+let todos = [];
 let filter = 'all';
+let lastSync = null;
 
-function load() {
-  try { return JSON.parse(localStorage.getItem(K)) || []; }
-  catch { return []; }
+function loadCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY));
+    return c && c.todos ? c : null;
+  } catch { return null; }
 }
 
-function save(t) { localStorage.setItem(K, JSON.stringify(t)); }
-
-function add() {
-  const v = document.getElementById('inp').value.trim();
-  if (!v) return;
-  const t = load();
-  t.push({ id: Date.now().toString(), title: v, done: false, c: new Date().toISOString(), d: null });
-  save(t);
-  document.getElementById('inp').value = '';
-  render();
-  document.getElementById('inp').focus();
+function saveCache(t, ts) {
+  localStorage.setItem(CACHE_KEY, JSON.stringify({ todos: t, ts: ts || Date.now() }));
 }
 
-function toggle(id) {
-  const t = load();
-  const it = t.find(x => x.id === id);
-  if (!it) return;
-  it.done = !it.done;
-  it.d = it.done ? new Date().toISOString() : null;
-  save(t);
-  render();
-}
+async function fetchFromGH() {
+  const bar = document.querySelector('.bar .hint');
+  bar.innerHTML = '&#x23f3; 同步中...';
 
-function del(id) {
-  save(load().filter(x => x.id !== id));
+  try {
+    const resp = await fetch(GH_URL + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    if (!Array.isArray(data)) throw new Error('Invalid data');
+
+    todos = data;
+    lastSync = new Date();
+    saveCache(data, lastSync.getTime());
+    bar.innerHTML = '&#x2705; 数据已同步';
+    setTimeout(() => { bar.innerHTML = '&#x1f4e5; 发 <b>「记个待办：xxx」</b> 给我'; }, 2500);
+  } catch (e) {
+    console.warn('GitHub fetch failed, using cache:', e.message);
+    const cache = loadCache();
+    if (cache) {
+      todos = cache.todos;
+      lastSync = cache.ts ? new Date(cache.ts) : null;
+      bar.innerHTML = '&#x26a0;&#xfe0f; 离线模式（显示缓存数据）';
+    } else {
+      bar.innerHTML = '&#x26a0;&#xfe0f; 加载失败，请检查网络后刷新';
+    }
+  }
+
   render();
 }
 
@@ -259,7 +263,7 @@ function esc(s) {
 }
 
 function render() {
-  const t = load();
+  const t = todos;
   const active = t.filter(x => !x.done).length;
   const done = t.filter(x => x.done).length;
 
@@ -284,32 +288,33 @@ function render() {
     return new Date(b.c) - new Date(a.c);
   });
 
+  const syncEl = document.getElementById('sync');
+  syncEl.innerHTML = lastSync
+    ? `<span>&#x2714;</span> 数据来源：GitHub &middot; 上次同步 ${fmt(lastSync.toISOString())}`
+    : '<span>&#x1f504;</span> 点击刷新同步最新数据';
+
   const list = document.getElementById('list');
   if (!items.length) {
-    list.innerHTML = `<div class="empty">暂无待办，开始添加吧</div>`;
+    list.innerHTML = '<div class="empty">暂无待办，通过微信小程序或对话框发送给我吧</div>';
     return;
   }
 
   list.innerHTML = items.map(x => `
     <div class="item ${x.done ? 'done' : ''}">
-      <div class="check ${x.done ? 'on' : ''}" onclick="toggle('${x.id}')"></div>
+      <div class="check ${x.done ? 'on' : ''}"></div>
       <div class="body">
         <div class="title">${esc(x.title)}</div>
         <div class="time">
           <span>&#x1f4c5; 创建于 ${fmt(x.c)}</span>
-          ${x.d ? `<span>&#x2705; 完成于 ${fmt(x.d)}</span>` : ''}
+          ${x.d ? '<span>&#x2705; 完成于 ' + fmt(x.d) + '</span>' : ''}
         </div>
       </div>
-      <button class="del-btn" onclick="del('${x.id}')" title="删除">&#x2715;</button>
     </div>
   `).join('');
 }
 
-document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && document.activeElement === document.getElementById('inp')) add();
-});
-
-render();
+// init
+fetchFromGH();
 </script>
 </body>
 </html>
